@@ -52,8 +52,27 @@ with t1:
     st.plotly_chart(histogram,use_container_width=True)
 with t2:
     st.markdown("### Validation policy")
-    st.json(decision)
-    st.dataframe(pd.DataFrame([{"gate":k,"passed":v} for k,v in decision["checks"].items()]),use_container_width=True,hide_index=True)
+    st.caption("Candidate acceptance is evaluated on the validation partition only. The final test partition is reported separately and does not determine promotion.")
+    policy=json.loads((ROOT/"configs"/"model_policy.json").read_text(encoding="utf-8"))
+    validation_metrics=meta["validation_metrics"]
+    gate_rows=[
+        {"Validation gate":"ROC-AUC","Observed":f"{validation_metrics['roc_auc']:.3f}","Acceptance criterion":f">= {policy['minimum_validation_roc_auc']:.2f}","Result":"PASS" if decision["checks"]["roc_auc"] else "FAIL","passed":decision["checks"]["roc_auc"]},
+        {"Validation gate":"PR-AUC (average precision)","Observed":f"{validation_metrics['pr_auc']:.3f}","Acceptance criterion":f">= {policy['minimum_validation_pr_auc']:.2f}","Result":"PASS" if decision["checks"]["pr_auc"] else "FAIL","passed":decision["checks"]["pr_auc"]},
+        {"Validation gate":"Brier score","Observed":f"{validation_metrics['brier_score']:.3f}","Acceptance criterion":f"<= {policy['maximum_validation_brier_score']:.2f}","Result":"PASS" if decision["checks"]["brier_score"] else "FAIL","passed":decision["checks"]["brier_score"]},
+    ]
+    gate_frame=pd.DataFrame(gate_rows)
+    gate_metrics=st.columns(3)
+    gate_metrics[0].metric("ROC-AUC",f"{validation_metrics['roc_auc']:.3f}",f"Minimum {policy['minimum_validation_roc_auc']:.2f}")
+    gate_metrics[1].metric("PR-AUC",f"{validation_metrics['pr_auc']:.3f}",f"Minimum {policy['minimum_validation_pr_auc']:.2f}")
+    gate_metrics[2].metric("Brier score",f"{validation_metrics['brier_score']:.3f}",f"Maximum {policy['maximum_validation_brier_score']:.2f}")
+    st.dataframe(gate_frame.drop(columns=["passed"]),use_container_width=True,hide_index=True)
+    if decision["approved"]:
+        st.success("Candidate passed all configured technical validation gates.")
+    else:
+        st.error("Candidate did not pass all configured technical validation gates. Promotion is blocked.")
+    st.caption(f"Policy version {policy['policy_version']} · All-gates-required: {policy['promotion_requires_all_gates']}")
+    with st.expander("View complete governance decision record"):
+        st.json(decision)
 with t3:
     base=generate_data(max(12000,meta["rows"]),seed=meta["seed"])
     current=base.copy(); current["monthly_charges"]=(current["monthly_charges"]*1.25).clip(15,220)
