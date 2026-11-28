@@ -36,6 +36,14 @@ div[data-testid="stExpander"]{background:#fff;border:1px solid var(--line);borde
 .lifecycle{display:flex;gap:8px;flex-wrap:wrap;margin:.8rem 0 1.2rem}
 .lifecycle span{flex:1;min-width:115px;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 8px;color:#31506b;font-size:.78rem;font-weight:700}
 .footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem;color:#718096;font-size:.78rem}
+
+@media(max-width:900px){.block-container{padding-left:1rem;padding-right:1rem}.hero{padding:1.55rem}}
+@media(max-width:600px){.block-container{padding-top:.8rem}.hero h1{font-size:1.9rem}.section-title{font-size:1.2rem}[data-testid="stMetric"]{padding:11px}}
+[data-testid="stMetric"],[data-testid="stPlotlyChart"],[data-testid="stDataFrame"]{transition:box-shadow .18s ease,border-color .18s ease}
+[data-testid="stMetric"]:hover,[data-testid="stPlotlyChart"]:hover{box-shadow:0 10px 26px rgba(20,36,61,.08);border-color:#cbd8e6}
+.stButton>button,.stDownloadButton>button{min-height:2.55rem;transition:all .16s ease}
+.stButton>button:hover,.stDownloadButton>button:hover{transform:translateY(-1px);box-shadow:0 7px 18px rgba(20,36,61,.13)}
+button:focus-visible,input:focus-visible{outline:3px solid rgba(22,135,127,.35)!important;outline-offset:2px}
 </style>
 """,unsafe_allow_html=True)
 def style_chart(fig,height=360):
