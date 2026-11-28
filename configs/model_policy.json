@@ -1,0 +1,9 @@
+{
+  "policy_version": "1.0.0",
+  "minimum_validation_roc_auc": 0.65,
+  "minimum_validation_pr_auc": 0.20,
+  "maximum_validation_brier_score": 0.25,
+  "require_both_target_classes": true,
+  "promotion_requires_all_gates": true,
+  "notes": "Illustrative acceptance thresholds for the synthetic portfolio use case. Recalibrate for any real domain."
+}

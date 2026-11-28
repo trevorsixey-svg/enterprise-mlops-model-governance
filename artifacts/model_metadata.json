@@ -1,0 +1,25 @@
+{
+  "features": [
+    "tenure_months",
+    "monthly_charges",
+    "support_tickets_90d",
+    "payment_failures_90d",
+    "usage_change_pct",
+    "contract_type",
+    "payment_method",
+    "region"
+  ],
+  "seed": 42,
+  "rows": 12000,
+  "validation_metrics": {
+    "roc_auc": 0.7633254101687055,
+    "pr_auc": 0.22620114175260614,
+    "brier_score": 0.1960090043535663
+  },
+  "test_metrics": {
+    "roc_auc": 0.7746425567703953,
+    "pr_auc": 0.23744186014958,
+    "brier_score": 0.19204186676509025
+  },
+  "approved": true
+}

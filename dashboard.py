@@ -1,0 +1,47 @@
+"""Streamlit operations dashboard for model lifecycle governance."""
+from __future__ import annotations
+import json
+from pathlib import Path
+import pandas as pd
+import plotly.express as px
+import streamlit as st
+from src.mlops.data import NUMERIC, generate_data
+from src.mlops.monitoring import drift_report
+from src.mlops.train import train
+
+ROOT=Path(__file__).resolve().parent; ART=ROOT/"artifacts"
+st.set_page_config(page_title="MLOps Governance Console",page_icon="🧭",layout="wide")
+st.markdown("""<style>.stApp{background:#f5f7fb}.block-container{max-width:1400px;padding-top:1.5rem}.hero{padding:2rem;border-radius:20px;color:white;background:linear-gradient(115deg,#14243d,#245b70);margin-bottom:1rem}.hero h1{color:white;font-size:2.6rem}.hero p{color:#e0ebf5}[data-testid=stMetric]{background:white;border:1px solid #e3eaf1;border-radius:14px;padding:14px}</style>""",unsafe_allow_html=True)
+summary_path=ART/"run_summary.json"
+required_artifacts = [summary_path, ART/"model.joblib", ART/"model_metadata.json", ART/"test_predictions.csv"]
+if not all(path.exists() for path in required_artifacts):
+    with st.spinner("Training the reproducible synthetic demonstration model. The first start may take a minute..."):
+        train(rows=12000, seed=42)
+summary=json.loads(summary_path.read_text()); decision=summary["governance"]
+meta=json.loads((ART/"model_metadata.json").read_text())
+pred=pd.read_csv(ART/"test_predictions.csv")
+st.markdown("<section class='hero'><div>PRODUCTION AI ENGINEERING · MODEL LIFECYCLE GOVERNANCE</div><h1>Enterprise MLOps<br>Governance Console</h1><p>Experiment tracking, validation gates, model artefacts, inference readiness and data-drift screening in one reproducible workspace.</p></section>",unsafe_allow_html=True)
+cols=st.columns(4); cols[0].metric("Validation ROC-AUC",f"{meta['validation_metrics']['roc_auc']:.3f}"); cols[1].metric("Validation PR-AUC",f"{meta['validation_metrics']['pr_auc']:.3f}"); cols[2].metric("Test Brier score",f"{meta['test_metrics']['brier_score']:.3f}"); cols[3].metric("Governance decision",decision["decision"])
+st.warning("Synthetic data only. Governance approval in this demonstration means only that configured technical gates passed. It is not institutional, regulatory or human approval for consequential deployment.")
+t1,t2,t3,t4=st.tabs(["Lifecycle","Validation gates","Drift monitoring","Artefacts & methodology"])
+with t1:
+    st.markdown("### Model lifecycle")
+    st.write("Data contract → chronological split → training → MLflow tracking → validation gates → versioned artefact → FastAPI serving → monitoring.")
+    st.json({"MLflow run ID":summary.get("mlflow_run_id","Local tracking mode"),"Training rows":summary["train_rows"],"Validation rows":summary["validation_rows"],"Test rows":summary["test_rows"],"Model artefact":summary["model_path"]})
+    st.plotly_chart(px.histogram(pred,x="probability",nbins=30,title="Holdout predicted-risk distribution"),use_container_width=True)
+with t2:
+    st.markdown("### Validation policy")
+    st.json(decision)
+    st.dataframe(pd.DataFrame([{"gate":k,"passed":v} for k,v in decision["checks"].items()]),use_container_width=True,hide_index=True)
+with t3:
+    base=generate_data(max(12000,summary["rows"]),seed=summary["seed"])
+    current=base.copy(); current["monthly_charges"]=(current["monthly_charges"]*1.25).clip(15,220)
+    report=drift_report(base,current,NUMERIC)
+    st.caption("Illustrative drift simulation: monthly charges are shifted by 25%. PSI is a screening signal, not proof of model degradation.")
+    st.dataframe(report.round(4),use_container_width=True,hide_index=True)
+    st.plotly_chart(px.bar(report,x="feature",y="psi",color="screening_band",title="Population Stability Index by feature"),use_container_width=True)
+with t4:
+    st.markdown("### Methodological safeguards")
+    st.markdown("- Temporal holdout: training precedes validation and test.\n- Preprocessing is fitted within the model pipeline.\n- Validation gates are evaluated before a candidate is marked approved.\n- Test metrics are reported separately and are not used for model selection.\n- PSI indicates distribution shift; it does not establish concept drift or performance decline.")
+    st.download_button("Download run summary",json.dumps(summary,indent=2),"run_summary.json","application/json")
+    st.download_button("Download holdout predictions",pred.to_csv(index=False),"test_predictions.csv","text/csv")

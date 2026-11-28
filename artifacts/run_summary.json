@@ -1,0 +1,32 @@
+{
+  "validation_metrics": {
+    "roc_auc": 0.7633254101687055,
+    "pr_auc": 0.22620114175260614,
+    "brier_score": 0.1960090043535663
+  },
+  "test_metrics": {
+    "roc_auc": 0.7746425567703953,
+    "pr_auc": 0.23744186014958,
+    "brier_score": 0.19204186676509025
+  },
+  "governance": {
+    "policy_version": "1.0.0",
+    "checks": {
+      "roc_auc": true,
+      "pr_auc": true,
+      "brier_score": true
+    },
+    "approved": true,
+    "decision": "APPROVED",
+    "metrics": {
+      "roc_auc": 0.7633254101687055,
+      "pr_auc": 0.22620114175260614,
+      "brier_score": 0.1960090043535663
+    },
+    "reason": "All configured validation gates passed."
+  },
+  "model_path": "artifacts/model.joblib",
+  "train_rows": 8075,
+  "validation_rows": 1976,
+  "test_rows": 1949
+}
