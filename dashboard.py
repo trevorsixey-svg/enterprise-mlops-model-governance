@@ -34,7 +34,7 @@ with t2:
     st.json(decision)
     st.dataframe(pd.DataFrame([{"gate":k,"passed":v} for k,v in decision["checks"].items()]),use_container_width=True,hide_index=True)
 with t3:
-    base=generate_data(max(12000,summary["rows"]),seed=summary["seed"])
+    base=generate_data(max(12000,meta["rows"]),seed=meta["seed"])
     current=base.copy(); current["monthly_charges"]=(current["monthly_charges"]*1.25).clip(15,220)
     report=drift_report(base,current,NUMERIC)
     st.caption("Illustrative drift simulation: monthly charges are shifted by 25%. PSI is a screening signal, not proof of model degradation.")
