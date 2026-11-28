@@ -1,6 +1,7 @@
 """FastAPI inference service with health and readiness endpoints."""
 from __future__ import annotations
-import json, os
+import json
+import os
 from pathlib import Path
 import joblib
 import pandas as pd
