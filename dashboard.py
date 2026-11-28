@@ -55,7 +55,7 @@ if not all(path.exists() for path in required_artifacts):
 summary=json.loads(summary_path.read_text()); decision=summary["governance"]
 meta=json.loads((ART/"model_metadata.json").read_text())
 pred=pd.read_csv(ART/"test_predictions.csv")
-st.markdown("<section class='hero'><div class="eyebrow">PRODUCTION AI ENGINEERING · MODEL LIFECYCLE GOVERNANCE</div><h1>Enterprise MLOps<br>Governance Console</h1><p>Experiment tracking, validation gates, model artefacts, inference readiness and data-drift screening in one reproducible workspace.</p></section>",unsafe_allow_html=True)
+st.markdown("""<section class="hero"><div class="eyebrow">PRODUCTION AI ENGINEERING · MODEL LIFECYCLE GOVERNANCE</div><h1>Enterprise MLOps<br>Governance Console</h1><p>Experiment tracking, validation gates, model artefacts, inference readiness and data-drift screening in one reproducible workspace.</p></section>""",unsafe_allow_html=True)
 st.markdown('<div class="section-kicker">PORTFOLIO SNAPSHOT</div><div class="section-title">Model governance at a glance</div><div class="section-copy">Synthetic retention-risk model · Temporal validation · Technical promotion policy</div>',unsafe_allow_html=True)
 cols=st.columns(4); cols[0].metric("Validation ROC-AUC",f"{meta['validation_metrics']['roc_auc']:.3f}"); cols[1].metric("Validation PR-AUC",f"{meta['validation_metrics']['pr_auc']:.3f}"); cols[2].metric("Test Brier score",f"{meta['test_metrics']['brier_score']:.3f}"); cols[3].metric("Governance decision",decision["decision"])
 st.warning("Synthetic data only. Governance approval in this demonstration means only that configured technical gates passed. It is not institutional, regulatory or human approval for consequential deployment.")
