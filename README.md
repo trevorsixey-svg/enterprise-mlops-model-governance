@@ -107,7 +107,7 @@ export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
 python -m mlops.train --rows 12000 --seed 42
 ```
 
-Without `MLFLOW_TRACKING_URI`, training still works and saves versioned local artefacts under `artifacts/`.
+Without `MLFLOW_TRACKING_URI`, training uses local joblib artefacts under `artifacts/` and deliberately skips MLflow model serialisation. This is the mode used by the public Streamlit dashboard. When a remote tracking URI is configured, metrics and model artefacts are logged to that server using cloudpickle serialisation; registration occurs only when validation gates pass.
 
 ## Validation and promotion policy
 
