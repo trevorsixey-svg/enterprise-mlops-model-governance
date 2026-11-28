@@ -20,7 +20,7 @@ st.markdown("""
 [data-testid="stMarkdownContainer"],[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li,[data-testid="stMarkdownContainer"] h1,[data-testid="stMarkdownContainer"] h2,[data-testid="stMarkdownContainer"] h3,[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] p,label,[data-testid="stMetricLabel"],[data-testid="stMetricValue"],[data-baseweb="tab"],button[role="tab"]{color:var(--ink)!important}
 .hero{padding:2.1rem 2.3rem;border-radius:22px;color:#fff;background:linear-gradient(118deg,#14243d 0%,#23456b 58%,#147b78 100%);margin-bottom:1.15rem;box-shadow:0 14px 34px rgba(25,48,78,.12);position:relative;overflow:hidden}
 .hero:after{content:"";position:absolute;width:260px;height:260px;right:-85px;top:-155px;border:1px solid rgba(255,255,255,.18);border-radius:50%;box-shadow:0 0 0 30px rgba(255,255,255,.04),0 0 0 65px rgba(255,255,255,.025)}
-.hero h1{color:#fff!important;font-size:clamp(2rem,4vw,3rem);line-height:1.08;letter-spacing:-.04em;margin:.65rem 0}
+.hero .eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#cfe5f1}.hero h1{color:#fff!important;font-size:clamp(2rem,4vw,3rem);line-height:1.08;letter-spacing:-.04em;margin:.65rem 0}
 .hero p,.hero div{color:#e1edf5!important}
 .section-kicker{font-size:.69rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin:.3rem 0 .2rem}
 .section-title{font-size:1.4rem;font-weight:760;letter-spacing:-.025em;color:var(--ink);margin:0}
@@ -38,6 +38,15 @@ div[data-testid="stExpander"]{background:#fff;border:1px solid var(--line);borde
 .footer{border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem;color:#718096;font-size:.78rem}
 </style>
 """,unsafe_allow_html=True)
+def style_chart(fig,height=360):
+    fig.update_layout(template="plotly_white",height=height,margin=dict(l=12,r=12,t=54,b=12),
+        paper_bgcolor="rgba(255,255,255,0)",plot_bgcolor="rgba(255,255,255,0)",
+        font=dict(family="Arial, sans-serif",color="#53647a",size=12),
+        title=dict(font=dict(size=14,color="#1d2c43"),x=.02,xanchor="left"))
+    fig.update_xaxes(showgrid=False,linecolor="#e6ebf2")
+    fig.update_yaxes(gridcolor="#edf1f6",zeroline=False)
+    return fig
+
 summary_path=ART/"run_summary.json"
 required_artifacts = [summary_path, ART/"model.joblib", ART/"model_metadata.json", ART/"test_predictions.csv"]
 if not all(path.exists() for path in required_artifacts):
@@ -46,7 +55,7 @@ if not all(path.exists() for path in required_artifacts):
 summary=json.loads(summary_path.read_text()); decision=summary["governance"]
 meta=json.loads((ART/"model_metadata.json").read_text())
 pred=pd.read_csv(ART/"test_predictions.csv")
-st.markdown("<section class='hero'><div>PRODUCTION AI ENGINEERING · MODEL LIFECYCLE GOVERNANCE</div><h1>Enterprise MLOps<br>Governance Console</h1><p>Experiment tracking, validation gates, model artefacts, inference readiness and data-drift screening in one reproducible workspace.</p></section>",unsafe_allow_html=True)
+st.markdown("<section class='hero'><div class="eyebrow">PRODUCTION AI ENGINEERING · MODEL LIFECYCLE GOVERNANCE</div><h1>Enterprise MLOps<br>Governance Console</h1><p>Experiment tracking, validation gates, model artefacts, inference readiness and data-drift screening in one reproducible workspace.</p></section>",unsafe_allow_html=True)
 st.markdown('<div class="section-kicker">PORTFOLIO SNAPSHOT</div><div class="section-title">Model governance at a glance</div><div class="section-copy">Synthetic retention-risk model · Temporal validation · Technical promotion policy</div>',unsafe_allow_html=True)
 cols=st.columns(4); cols[0].metric("Validation ROC-AUC",f"{meta['validation_metrics']['roc_auc']:.3f}"); cols[1].metric("Validation PR-AUC",f"{meta['validation_metrics']['pr_auc']:.3f}"); cols[2].metric("Test Brier score",f"{meta['test_metrics']['brier_score']:.3f}"); cols[3].metric("Governance decision",decision["decision"])
 st.warning("Synthetic data only. Governance approval in this demonstration means only that configured technical gates passed. It is not institutional, regulatory or human approval for consequential deployment.")
@@ -62,7 +71,7 @@ with t1:
         st.json({"MLflow run ID":summary.get("mlflow_run_id","Local tracking mode"),"Model artefact":summary["model_path"]})
     histogram=px.histogram(pred,x="probability",nbins=30,title="Holdout predicted-risk distribution",template="plotly_white")
     histogram.update_layout(paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#17243a"))
-    st.plotly_chart(histogram,use_container_width=True)
+    st.plotly_chart(style_chart(histogram,360),use_container_width=True)
 with t2:
     st.markdown("### Validation policy")
     st.caption("Candidate acceptance is evaluated on the validation partition only. The final test partition is reported separately and does not determine promotion.")
@@ -92,7 +101,7 @@ with t3:
     report=drift_report(base,current,NUMERIC)
     st.caption("Illustrative drift simulation: monthly charges are shifted by 25%. PSI is a screening signal, not proof of model degradation.")
     st.dataframe(report.round(4),use_container_width=True,hide_index=True)
-    st.plotly_chart(px.bar(report,x="feature",y="psi",color="screening_band",title="Population Stability Index by feature"),use_container_width=True)
+    st.plotly_chart(style_chart(px.bar(report,x="feature",y="psi",color="screening_band",title="Population Stability Index by feature",color_discrete_sequence=["#16877f","#d69e36","#c44e52"]),380),use_container_width=True)
 with t4:
     st.markdown("### Methodological safeguards")
     st.markdown("- Temporal holdout: training precedes validation and test.\n- Preprocessing is fitted within the model pipeline.\n- Validation gates are evaluated before a candidate is marked approved.\n- Test metrics are reported separately and are not used for model selection.\n- PSI indicates distribution shift; it does not establish concept drift or performance decline.")
