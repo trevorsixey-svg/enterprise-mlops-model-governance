@@ -49,10 +49,15 @@ def train(rows: int = 12000, seed: int = 42) -> dict:
     (ARTIFACTS/"model_metadata.json").write_text(json.dumps({"features":FEATURES,"seed":seed,"rows":rows,"validation_metrics":metrics,"test_metrics":test_metrics,"approved":decision["approved"]},indent=2),encoding="utf-8")
     pd.DataFrame({"y_true":test_df[TARGET].to_numpy(),"probability":p_test}).to_csv(ARTIFACTS/"test_predictions.csv",index=False)
     tracking=os.getenv("MLFLOW_TRACKING_URI")
-    metadata={}
-    if mlflow is not None:
-        if tracking:
-            mlflow.set_tracking_uri(tracking)
+    metadata={"tracking_mode":"mlflow" if tracking else "local"}
+    # Do not initialise an implicit local MLflow run on Streamlit Community Cloud.
+    # The local dashboard uses the portable joblib artefact above. This avoids
+    # MLflow's skops deserialisation/trust audit path for a model that does not
+    # need to be uploaded to a tracking server.
+    if tracking:
+        if mlflow is None:
+            raise RuntimeError("MLFLOW_TRACKING_URI is set but mlflow is not installed. Install requirements.txt.")
+        mlflow.set_tracking_uri(tracking)
         mlflow.set_experiment("enterprise-mlops-retention-risk")
         with mlflow.start_run() as run:
             mlflow.log_params({"seed":seed,"rows":rows,"model":"LogisticRegression","split":"chronological"})
@@ -64,14 +69,13 @@ def train(rows: int = 12000, seed: int = 42) -> dict:
             logged=mlflow.sklearn.log_model(
                 sk_model=model,
                 artifact_path="model",
+                serialization_format="cloudpickle",
                 registered_model_name=registered_name if decision["approved"] else None,
             )
-            metadata={"mlflow_run_id":run.info.run_id,"mlflow_model_uri":logged.model_uri}
+            metadata.update({"mlflow_run_id":run.info.run_id,"mlflow_model_uri":logged.model_uri})
             if decision["approved"]:
                 metadata["registry_name"]=registered_name
                 metadata["registry_status"]="registered candidate; deployment approval remains a separate governance action"
-    elif tracking:
-        raise RuntimeError("MLFLOW_TRACKING_URI is set but mlflow is not installed. Install requirements.txt.")
     metadata.update({"validation_metrics":metrics,"test_metrics":test_metrics,"governance":decision,"model_path":str(model_path),"train_rows":len(train_df),"validation_rows":len(val_df),"test_rows":len(test_df)})
     (ARTIFACTS/"run_summary.json").write_text(json.dumps(metadata,indent=2),encoding="utf-8")
     return metadata
