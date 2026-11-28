@@ -1,13 +1,14 @@
 """Train, evaluate, track and govern a candidate model."""
 from __future__ import annotations
-import argparse, json, os
+import argparse
+import json
+import os
 from pathlib import Path
 import joblib
 try:
     import mlflow
 except ImportError:  # Local fallback when optional experiment tracking is not installed.
     mlflow = None
-import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
