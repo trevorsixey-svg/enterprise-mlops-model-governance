@@ -11,7 +11,26 @@ from src.mlops.train import train
 
 ROOT=Path(__file__).resolve().parent; ART=ROOT/"artifacts"
 st.set_page_config(page_title="MLOps Governance Console",page_icon="🧭",layout="wide")
-st.markdown("""<style>.stApp{background:#f5f7fb}.block-container{max-width:1400px;padding-top:1.5rem}.hero{padding:2rem;border-radius:20px;color:white;background:linear-gradient(115deg,#14243d,#245b70);margin-bottom:1rem}.hero h1{color:white;font-size:2.6rem}.hero p{color:#e0ebf5}[data-testid=stMetric]{background:white;border:1px solid #e3eaf1;border-radius:14px;padding:14px}</style>""",unsafe_allow_html=True)
+st.markdown("""
+<style>
+.stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:#f5f7fb!important;color:#17243a!important}
+.block-container{max-width:1400px;padding-top:1.5rem}
+[data-testid="stMarkdownContainer"],[data-testid="stMarkdownContainer"] p,[data-testid="stMarkdownContainer"] li,
+[data-testid="stMarkdownContainer"] h1,[data-testid="stMarkdownContainer"] h2,[data-testid="stMarkdownContainer"] h3,
+[data-testid="stWidgetLabel"],[data-testid="stWidgetLabel"] p,label,
+[data-testid="stMetricLabel"],[data-testid="stMetricValue"],[data-testid="stMetricDelta"],
+[data-baseweb="tab"],button[role="tab"]{color:#17243a!important}
+[data-testid="stMetric"]{background:#ffffff!important;border:1px solid #e3eaf1;border-radius:14px;padding:14px}
+[data-testid="stMetricLabel"]{color:#53647a!important}
+[data-testid="stMetricValue"]{color:#17243a!important}
+[data-baseweb="tab"],button[role="tab"]{color:#33465f!important}
+button[role="tab"][aria-selected="true"]{color:#315b91!important}
+[data-testid="stDataFrame"],[data-testid="stPlotlyChart"]{background:#ffffff!important}
+.hero{padding:2rem;border-radius:20px;color:#ffffff;background:linear-gradient(115deg,#14243d,#245b70);margin-bottom:1rem}
+.hero h1{color:#ffffff!important;font-size:2.6rem}
+.hero p,.hero div{color:#e0ebf5!important}
+</style>
+""",unsafe_allow_html=True)
 summary_path=ART/"run_summary.json"
 required_artifacts = [summary_path, ART/"model.joblib", ART/"model_metadata.json", ART/"test_predictions.csv"]
 if not all(path.exists() for path in required_artifacts):
@@ -28,7 +47,9 @@ with t1:
     st.markdown("### Model lifecycle")
     st.write("Data contract → chronological split → training → MLflow tracking → validation gates → versioned artefact → FastAPI serving → monitoring.")
     st.json({"MLflow run ID":summary.get("mlflow_run_id","Local tracking mode"),"Training rows":summary["train_rows"],"Validation rows":summary["validation_rows"],"Test rows":summary["test_rows"],"Model artefact":summary["model_path"]})
-    st.plotly_chart(px.histogram(pred,x="probability",nbins=30,title="Holdout predicted-risk distribution"),use_container_width=True)
+    histogram=px.histogram(pred,x="probability",nbins=30,title="Holdout predicted-risk distribution",template="plotly_white")
+    histogram.update_layout(paper_bgcolor="#ffffff",plot_bgcolor="#ffffff",font=dict(color="#17243a"))
+    st.plotly_chart(histogram,use_container_width=True)
 with t2:
     st.markdown("### Validation policy")
     st.json(decision)
