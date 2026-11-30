@@ -1,9 +1,11 @@
 """Enterprise MLOps model governance command centre."""
 from __future__ import annotations
+import copy
 import json
 from pathlib import Path
 import pandas as pd
 import plotly.express as px
+import plotly.io as pio
 import streamlit as st
 from src.mlops.data import NUMERIC,generate_data
 from src.mlops.monitoring import drift_report
@@ -11,9 +13,51 @@ from src.mlops.train import train
 
 ROOT=Path(__file__).resolve().parent
 ART=ROOT/"artifacts"
+
+# Branded Plotly template used by all analytical charts.
+_modern_template = copy.deepcopy(pio.templates["plotly_white"])
+_modern_template.layout.update(
+    paper_bgcolor="rgba(255,255,255,0)",
+    plot_bgcolor="rgba(255,255,255,0)",
+    font={"family": "DM Sans, Inter, sans-serif", "size": 12, "color": "#526176"},
+    colorway=["#9A82F5", "#1E3A5F", "#27A9C0", "#D8AC58", "#9278D6", "#5E9F84"],
+    title={
+        "font": {"family": "Space Grotesk, DM Sans, sans-serif", "size": 16, "color": "#17243A"},
+        "x": 0.025,
+        "xanchor": "left",
+    },
+    xaxis={
+        "showgrid": True,
+        "gridcolor": "#E8EEF5",
+        "zeroline": False,
+        "linecolor": "#DCE5EE",
+        "ticks": "outside",
+        "tickfont": {"color": "#718096", "size": 11},
+    },
+    yaxis={
+        "showgrid": True,
+        "gridcolor": "#E8EEF5",
+        "zeroline": False,
+        "linecolor": "#DCE5EE",
+        "ticks": "outside",
+        "tickfont": {"color": "#718096", "size": 11},
+    },
+    legend={"bgcolor": "rgba(255,255,255,0)", "font": {"size": 11, "color": "#526176"}},
+    hoverlabel={
+        "bgcolor": "#14243A",
+        "bordercolor": "#9A82F5",
+        "font": {"color": "#F8FAFC", "family": "DM Sans, sans-serif", "size": 12},
+    },
+    margin={"l": 48, "r": 24, "t": 62, "b": 46},
+)
+pio.templates["portfolio_modern"] = _modern_template
+pio.templates.default = "portfolio_modern"
+
 st.set_page_config(page_title="MLOps Governance Console",page_icon="◈",layout="wide",initial_sidebar_state="expanded")
 st.markdown("""
 <style>
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap");
+
 :root{--ink:#18243a;--muted:#66758b;--line:#e3e8f0;--navy:#101b31;--violet:#6655a5;--cyan:#38a6b8;--canvas:#f3f5fa}
 .stApp,[data-testid="stAppViewContainer"],[data-testid="stMain"]{background:var(--canvas)!important;color:var(--ink)!important}
 .block-container{max-width:1500px;padding:1.35rem 2rem 3rem}
@@ -96,6 +140,58 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px soli
 @media(max-width:900px){.block-container{padding-left:1rem!important;padding-right:1rem!important}.hero{padding:1.65rem!important}}
 @media(max-width:600px){.block-container{padding-top:.75rem!important}.hero{border-radius:17px!important;padding:1.35rem!important}.hero h1{font-size:2rem!important}.section-title{font-size:1.2rem!important}[data-testid="stMetric"]{padding:11px!important}}
 
+
+/* Modern product refinement: typography, surfaces, motion and responsive spacing */
+html,body,[class*="css"]{font-family:"DM Sans","Inter",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+h1,h2,h3,h4,[data-testid="stMetricValue"]{font-family:"Space Grotesk","DM Sans",sans-serif!important}
+[data-testid="stMain"]{background-image:radial-gradient(ellipse at 5% 18%,rgba(154,130,245,.045),transparent 28%)}
+.product-topbar{
+  position:relative;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  overflow:hidden;padding:11px 15px;margin:0 0 15px;border:1px solid rgba(218,228,240,.92);
+  border-radius:16px;background:rgba(255,255,255,.78);
+  box-shadow:0 8px 24px rgba(18,38,63,.045);backdrop-filter:blur(18px)
+}
+.product-topbar:after{content:"";position:absolute;right:-45px;top:-85px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(154,130,245,.12),transparent 68%);pointer-events:none}
+.product-topbar__left{display:flex;align-items:center;gap:11px;min-width:0}
+.product-topbar__mark{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;color:#fff;font-size:18px;font-weight:800;background:linear-gradient(145deg,#9A82F5,#9A82F599);box-shadow:0 5px 14px rgba(154,130,245,.22)}
+.product-topbar__identity{display:flex;flex-direction:column;gap:2px;min-width:0}
+.product-topbar__identity strong{font-size:.72rem;letter-spacing:.1em;color:#182b43;line-height:1.2}
+.product-topbar__identity small{font-size:.62rem;letter-spacing:.105em;text-transform:uppercase;color:#8290a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.product-topbar__right{display:flex;align-items:center;gap:10px;z-index:1}
+.product-topbar__tag{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(154,130,245,.2);border-radius:999px;padding:6px 10px;background:rgba(154,130,245,.07);font-size:.61rem;font-weight:800;letter-spacing:.1em;color:#3d526b;white-space:nowrap}
+.product-topbar__dot{width:6px;height:6px;border-radius:50%;background:#9A82F5;box-shadow:0 0 0 4px rgba(154,130,245,.12)}
+.product-topbar__index{font-size:.62rem;font-weight:800;letter-spacing:.1em;color:#8a97a8;white-space:nowrap}
+.hero{transition:box-shadow .22s ease,transform .22s ease}
+.hero:hover{box-shadow:0 25px 62px rgba(17,31,53,.21)!important}
+.hero h1{font-family:"Space Grotesk","DM Sans",sans-serif!important}
+.hero .chips span,.hero .hero-chip{backdrop-filter:blur(10px);transition:background .16s ease,border-color .16s ease,transform .16s ease}
+.hero .chips span:hover,.hero .hero-chip:hover{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.36);transform:translateY(-1px)}
+.section-title{font-family:"Space Grotesk","DM Sans",sans-serif!important}
+[data-testid="stVerticalBlockBorderWrapper"]{border-radius:17px!important;border-color:#e1e8f1!important;background:rgba(255,255,255,.7)!important}
+[data-testid="stForm"]{padding:16px 17px!important;border:1px solid #e2e9f1!important;border-radius:17px!important;background:rgba(255,255,255,.76)!important;box-shadow:0 7px 22px rgba(22,42,70,.035)!important}
+[data-testid="stPlotlyChart"]{transition:transform .18s ease,box-shadow .18s ease}
+[data-testid="stPlotlyChart"]:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(22,42,70,.075)!important}
+[data-testid="stDataFrame"]{overflow:hidden}
+[data-testid="stDataFrame"] iframe{border-radius:11px}
+[data-testid="stTabs"] button[role="tab"]{transition:color .16s ease,background .16s ease}
+[data-testid="stTabs"] button[role="tab"]:hover{background:rgba(154,130,245,.055)}
+[data-testid="stExpander"] summary{font-weight:650}
+.stButton>button,.stDownloadButton>button{letter-spacing:.005em}
+.stButton>button:active,.stDownloadButton>button:active{transform:translateY(1px) scale(.995)}
+[data-testid="stFileUploader"] section{border-radius:14px;border-color:#d7e2ed;background:rgba(255,255,255,.72)}
+[data-testid="stAlert"]{box-shadow:0 4px 14px rgba(22,42,70,.035)}
+[data-testid="stCaptionContainer"] p{letter-spacing:.005em}
+@media(max-width:760px){
+ .product-topbar{align-items:flex-start;padding:10px 11px}
+ .product-topbar__right{flex-direction:column;align-items:flex-end;gap:5px}
+ .product-topbar__index{font-size:.55rem}
+ .product-topbar__tag{font-size:.55rem;padding:5px 8px}
+ .product-topbar__identity small{max-width:180px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
+}
+
 </style>
 """,unsafe_allow_html=True)
 
@@ -103,7 +199,7 @@ def section(kicker,title,copy):
     st.markdown(f'<div class="section-kicker">{kicker}</div><div class="section-title">{title}</div><div class="section-copy">{copy}</div>',unsafe_allow_html=True)
 
 def style_chart(fig,height=360):
-    fig.update_layout(template="plotly_white",height=height,margin=dict(l=12,r=12,t=55,b=12),
+    fig.update_layout(template="portfolio_modern",height=height,margin=dict(l=12,r=12,t=55,b=12),
         paper_bgcolor="rgba(255,255,255,0)",plot_bgcolor="rgba(255,255,255,0)",
         font=dict(family="Arial, sans-serif",color="#56647a",size=12),
         title=dict(font=dict(size=14,color="#1c2940"),x=.02,xanchor="left"))
@@ -135,6 +231,23 @@ with st.sidebar:
     st.caption(f"Policy version · {decision.get('policy_version','1.0')}")
     st.divider()
     st.markdown("[GitHub repository ↗](https://github.com/trevorsixey-svg/enterprise-mlops-model-governance)")
+
+st.markdown(
+    """<div class="product-topbar">
+      <div class="product-topbar__left">
+        <span class="product-topbar__mark">⬡</span>
+        <span class="product-topbar__identity">
+          <strong>MODEL GOVERNANCE</strong>
+          <small>MLOPS OPERATIONS CONSOLE</small>
+        </span>
+      </div>
+      <div class="product-topbar__right">
+        <span class="product-topbar__tag"><span class="product-topbar__dot"></span> INTERACTIVE WORKSPACE</span>
+        <span class="product-topbar__index">PORTFOLIO / 04 OF 10</span>
+      </div>
+    </div>""",
+    unsafe_allow_html=True,
+)
 
 st.markdown("""<section class="hero"><div class="eyebrow">MODEL RISK · LIFECYCLE CONTROL · PRODUCTION READINESS</div><h1>Enterprise MLOps<br>Governance Console</h1><p>A model operations workspace for experiment reproducibility, validation gates, controlled promotion, inference readiness and feature-drift observability.</p></section>""",unsafe_allow_html=True)
 st.warning("Synthetic data only. Governance approval means only that the configured technical gates passed. It is not institutional, regulatory or human approval for consequential deployment.")
