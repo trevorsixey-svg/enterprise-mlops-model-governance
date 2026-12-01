@@ -21,6 +21,8 @@ The hosted dashboard uses local joblib model artefacts and does not initialise a
 - FastAPI prediction endpoint with input validation and health/readiness routes.
 - Feature-distribution drift screening using Population Stability Index (PSI).
 - Model performance and operational monitoring report.
+- Interactive offline prediction monitoring with threshold-based alert, precision, recall, specificity and confusion-matrix diagnostics.
+- Configurable synthetic feature-drift stress testing across selected numeric fields.
 - Streamlit operations dashboard.
 - Docker Compose reference stack for the app, API, MLflow and PostgreSQL.
 - Unit tests, linting and GitHub Actions CI.
