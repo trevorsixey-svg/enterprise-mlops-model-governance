@@ -224,7 +224,7 @@ with st.sidebar:
     )
     st.caption("Enterprise AI operations workspace")
     st.divider()
-    page=st.radio("WORKSPACE",["Executive overview","Model lifecycle","Validation policy","Drift observability","Artefacts & methodology"],label_visibility="collapsed")
+    page=st.radio("WORKSPACE",["Executive overview","Model lifecycle","Validation policy","Prediction monitoring","Drift observability","Artefacts & methodology"],label_visibility="collapsed")
     st.divider()
     st.markdown("**MODEL STATUS**")
     st.markdown("🟢 Technical gates passed" if decision["approved"] else "🔴 Promotion blocked")
@@ -292,17 +292,117 @@ elif page=="Validation policy":
     if decision["approved"]: st.success("Candidate passed all configured technical validation gates.")
     else: st.error("Candidate did not pass all configured technical validation gates. Promotion is blocked.")
     with st.expander("Full governance decision record"): st.json(decision)
+elif page=="Prediction monitoring":
+    section(
+        "03 / Monitor",
+        "Prediction performance and operating-point explorer",
+        "Inspect the held-out prediction distribution and explore how an operational review threshold changes alert volume, precision, recall and specificity.",
+    )
+    monitor_threshold=st.slider("Exploratory review threshold",0.01,0.99,0.50,0.01)
+    y_true=pred["y_true"].astype(int)
+    probabilities=pred["probability"].astype(float)
+    predicted=(probabilities>=monitor_threshold).astype(int)
+    true_positive=int(((y_true==1)&(predicted==1)).sum())
+    false_positive=int(((y_true==0)&(predicted==1)).sum())
+    true_negative=int(((y_true==0)&(predicted==0)).sum())
+    false_negative=int(((y_true==1)&(predicted==0)).sum())
+    precision=true_positive/max(true_positive+false_positive,1)
+    recall=true_positive/max(true_positive+false_negative,1)
+    specificity=true_negative/max(true_negative+false_positive,1)
+    alert_rate=float(predicted.mean())
+    brier=float(((probabilities-y_true)**2).mean())
+
+    metrics=st.columns(6)
+    metrics[0].metric("Test records",f"{len(pred):,}")
+    metrics[1].metric("Alert rate",f"{alert_rate:.1%}")
+    metrics[2].metric("Precision",f"{precision:.1%}")
+    metrics[3].metric("Recall",f"{recall:.1%}")
+    metrics[4].metric("Specificity",f"{specificity:.1%}")
+    metrics[5].metric("Brier score",f"{brier:.3f}")
+    st.caption(
+        f"At threshold {monitor_threshold:.0%}: TP {true_positive:,} · FP {false_positive:,} · "
+        f"TN {true_negative:,} · FN {false_negative:,}. Threshold changes are exploratory and do not alter model training or promotion."
+    )
+
+    left,right=st.columns([1.1,.9])
+    with left:
+        risk_chart=px.histogram(
+            pred.assign(outcome=pred["y_true"].map({0:"No event",1:"Event"})),
+            x="probability",
+            color="outcome",
+            nbins=25,
+            barmode="overlay",
+            opacity=.7,
+            color_discrete_map={"No event":"#6655a5","Event":"#d8ac58"},
+            title="Held-out predicted probability distribution",
+        )
+        risk_chart.add_vline(x=monitor_threshold,line_dash="dash",line_color="#16877f",annotation_text=f"Threshold {monitor_threshold:.0%}")
+        risk_chart.update_layout(xaxis_title="Predicted event probability",xaxis_tickformat=".0%")
+        st.plotly_chart(style_chart(risk_chart,360),use_container_width=True)
+    with right:
+        confusion=pd.DataFrame(
+            [[true_negative,false_positive],[false_negative,true_positive]],
+            index=["Observed no event","Observed event"],
+            columns=["Not flagged","Flagged"],
+        )
+        st.markdown("#### Operating-point confusion matrix")
+        st.dataframe(confusion,use_container_width=True)
+        st.markdown("#### Reference test metrics")
+        st.dataframe(pd.DataFrame([
+            {"Metric":"ROC-AUC","Value":meta["test_metrics"]["roc_auc"]},
+            {"Metric":"PR-AUC","Value":meta["test_metrics"]["pr_auc"]},
+            {"Metric":"Brier score","Value":meta["test_metrics"]["brier_score"]},
+        ]),use_container_width=True,hide_index=True)
+
+    st.download_button(
+        "Download threshold-labelled holdout predictions",
+        pred.assign(predicted_label=predicted,review_threshold=monitor_threshold).to_csv(index=False).encode("utf-8"),
+        "mlops_threshold_monitoring_predictions.csv",
+        "text/csv",
+    )
+    st.warning(
+        "These are offline synthetic holdout diagnostics, not live production telemetry. "
+        "A threshold is an operating choice and must be evaluated against workload, calibration, error costs and human-review policy."
+    )
 elif page=="Drift observability":
-    section("03 / Observe","Feature drift monitoring","Inspect a controlled synthetic feature shift. PSI is a distribution-screening statistic, not proof of model performance degradation.")
+    section(
+        "04 / Observe",
+        "Interactive feature-drift stress test",
+        "Choose numeric features and apply a controlled synthetic shift. PSI is a distribution-screening statistic, not proof of model performance degradation.",
+    )
     base=generate_data(max(12000,meta["rows"]),seed=meta["seed"])
-    current=base.copy()
-    current["monthly_charges"]=(current["monthly_charges"]*1.25).clip(15,220)
-    report=drift_report(base,current,NUMERIC)
-    a,b=st.columns(2)
-    a.metric("Features screened",len(report))
-    b.metric("Largest PSI",f"{report['psi'].max():.3f}")
-    st.plotly_chart(style_chart(px.bar(report,x="feature",y="psi",color="screening_band",title="Population Stability Index by feature",color_discrete_sequence=["#38a6b8","#d6a64c","#c65b6a"]),400),use_container_width=True)
-    st.dataframe(report.round(4),use_container_width=True,hide_index=True)
+    controls=st.columns([1.4,1])
+    with controls[0]:
+        selected_features=st.multiselect(
+            "Features to screen",
+            NUMERIC,
+            default=["monthly_charges"],
+        )
+    with controls[1]:
+        shift_percent=st.slider("Synthetic distribution shift (%)",-50,150,25,5)
+    if not selected_features:
+        st.info("Select at least one numeric feature to calculate drift diagnostics.")
+    else:
+        current=base.copy()
+        for feature in selected_features:
+            current[feature]=(current[feature]*(1+shift_percent/100)).clip(lower=0)
+        report=drift_report(base,current,selected_features)
+        a,b,c=st.columns(3)
+        a.metric("Features screened",len(report))
+        b.metric("Largest PSI",f"{report['psi'].max():.3f}")
+        c.metric("Synthetic shift applied",f"{shift_percent:+d}%")
+        st.plotly_chart(style_chart(px.bar(report,x="feature",y="psi",color="screening_band",title="Population Stability Index by feature",color_discrete_sequence=["#38a6b8","#d6a64c","#c65b6a"]),400),use_container_width=True)
+        st.dataframe(report.round(4),use_container_width=True,hide_index=True)
+        feature=selected_features[0]
+        comparison= pd.DataFrame({
+            "value":pd.concat([base[feature],current[feature]],ignore_index=True),
+            "sample":["Reference"]*len(base)+["Shifted"]*len(current),
+        })
+        st.plotly_chart(
+            style_chart(px.histogram(comparison,x="value",color="sample",barmode="overlay",opacity=.65,title=f"Reference vs shifted distribution · {feature}",color_discrete_sequence=["#6655a5","#38a6b8"]),340),
+            use_container_width=True,
+        )
+        st.caption("The shifted sample is generated in memory for this screen. The model artefact, source data and recorded governance decision are not modified.")
 else:
     section("04 / Document","Artefacts and methodology","Review experiment safeguards and download reproducible model outputs.")
     st.markdown("- Temporal holdout: training precedes validation and test.\n- Preprocessing is fitted within the model pipeline.\n- Validation gates are evaluated before a candidate is marked approved.\n- Test metrics are reported separately and are not used for model selection.\n- PSI indicates distribution shift; it does not establish concept drift or performance decline.")
