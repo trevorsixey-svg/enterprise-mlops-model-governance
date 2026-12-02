@@ -7,9 +7,9 @@ A reproducible, end-to-end MLOps reference implementation for training, validati
 
 > **Demo data only.** This repository generates synthetic records. Metrics are illustrative, not evidence of real-world performance. Do not use the demo model for consequential decisions.
 
-## Streamlit app URL (sign-in currently required)
+## Live public Streamlit application
 
-**MLOps Governance Console URL (sign-in currently required):** https://enterprise-mlops-model-governance-h7qdjdxnneqz6jkhvtbfsd.streamlit.app
+**MLOps Governance Console URL (public access verified):** https://enterprise-mlops-model-governance-h7qdjdxnneqz6jkhvtbfsd.streamlit.app
 
 The hosted dashboard uses local joblib model artefacts and does not initialise an implicit MLflow run. Configure `MLFLOW_TRACKING_URI` only when connecting to a separately managed MLflow tracking server.
 
