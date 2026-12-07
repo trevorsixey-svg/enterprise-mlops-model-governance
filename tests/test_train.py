@@ -1,5 +1,8 @@
 import json
+import runpy
 import sys
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -53,3 +56,62 @@ def test_training_rejects_tracking_when_optional_mlflow_is_unavailable(tmp_path,
 
     with pytest.raises(RuntimeError, match="mlflow is not installed"):
         train_module.train(rows=700, seed=29)
+
+
+
+def test_training_logs_and_registers_an_approved_candidate_with_mlflow(
+    tmp_path, monkeypatch
+):
+    calls = {}
+
+    class FakeRun:
+        info = SimpleNamespace(run_id="run-123")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    class FakeSklearn:
+        @staticmethod
+        def log_model(**kwargs):
+            calls["model"] = kwargs
+            return SimpleNamespace(model_uri="runs:/run-123/model")
+
+    fake_mlflow = SimpleNamespace(
+        set_tracking_uri=lambda value: calls.setdefault("tracking_uri", value),
+        set_experiment=lambda value: calls.setdefault("experiment", value),
+        start_run=FakeRun,
+        log_params=lambda values: calls.setdefault("params", values),
+        log_metrics=lambda values: calls.setdefault("metrics", []).append(values),
+        log_metric=lambda name, value: calls.setdefault("single_metrics", []).append(
+            (name, value)
+        ),
+        log_artifact=lambda path: calls.setdefault("artifacts", []).append(path),
+        sklearn=FakeSklearn,
+    )
+    monkeypatch.setattr(train_module, "ARTIFACTS", tmp_path)
+    monkeypatch.setattr(train_module, "mlflow", fake_mlflow)
+    monkeypatch.setattr(train_module, "evaluate_candidate", lambda metrics: {"approved": True})
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "https://tracking.example.invalid")
+    monkeypatch.setenv("MODEL_NAME", "retention-risk-test")
+
+    result = train_module.train(rows=700, seed=37)
+
+    assert result["tracking_mode"] == "mlflow"
+    assert result["mlflow_run_id"] == "run-123"
+    assert result["mlflow_model_uri"] == "runs:/run-123/model"
+    assert result["registry_name"] == "retention-risk-test"
+    assert calls["model"]["registered_model_name"] == "retention-risk-test"
+    assert calls["model"]["serialization_format"] == "cloudpickle"
+
+
+def test_mlops_training_entrypoint_invokes_cli_main(monkeypatch):
+    called = []
+    monkeypatch.setattr(train_module, "main", lambda: called.append(True))
+    entrypoint = Path(__file__).resolve().parents[1] / "mlops" / "train.py"
+
+    runpy.run_path(str(entrypoint), run_name="__main__")
+
+    assert called == [True]
