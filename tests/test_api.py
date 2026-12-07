@@ -1,5 +1,6 @@
 import json
 
+import numpy as np
 from fastapi.testclient import TestClient
 
 import mlops.api as api_module
@@ -52,7 +53,7 @@ def test_prediction_returns_review_only_risk_output(monkeypatch):
         def predict_proba(self, frame):
             assert len(frame) == 1
             assert set(frame.columns) == set(api_module.FEATURES)
-            return [[0.2, 0.8]]
+            return np.array([[0.2, 0.8]])
 
     monkeypatch.setattr(api_module, "load_model", lambda: StubModel())
 
