@@ -115,3 +115,48 @@ def test_mlops_training_entrypoint_invokes_cli_main(monkeypatch):
     runpy.run_path(str(entrypoint), run_name="__main__")
 
     assert called == [True]
+
+
+def test_training_logs_but_does_not_register_a_rejected_candidate(tmp_path, monkeypatch):
+    calls = {}
+
+    class FakeRun:
+        info = SimpleNamespace(run_id="run-rejected")
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc_value, traceback):
+            return False
+
+    class FakeSklearn:
+        @staticmethod
+        def log_model(**kwargs):
+            calls["model"] = kwargs
+            return SimpleNamespace(model_uri="runs:/run-rejected/model")
+
+    fake_mlflow = SimpleNamespace(
+        set_tracking_uri=lambda value: calls.setdefault("tracking_uri", value),
+        set_experiment=lambda value: calls.setdefault("experiment", value),
+        start_run=FakeRun,
+        log_params=lambda values: calls.setdefault("params", values),
+        log_metrics=lambda values: calls.setdefault("metrics", []).append(values),
+        log_metric=lambda name, value: calls.setdefault("single_metrics", []).append(
+            (name, value)
+        ),
+        log_artifact=lambda path: calls.setdefault("artifacts", []).append(path),
+        sklearn=FakeSklearn,
+    )
+    monkeypatch.setattr(train_module, "ARTIFACTS", tmp_path)
+    monkeypatch.setattr(train_module, "mlflow", fake_mlflow)
+    monkeypatch.setattr(train_module, "evaluate_candidate", lambda metrics: {"approved": False})
+    monkeypatch.setenv("MLFLOW_TRACKING_URI", "https://tracking.example.invalid")
+    monkeypatch.setenv("MODEL_NAME", "retention-risk-rejected")
+
+    result = train_module.train(rows=700, seed=41)
+
+    assert result["tracking_mode"] == "mlflow"
+    assert "registry_name" not in result
+    assert "registry_status" not in result
+    assert calls["model"]["registered_model_name"] is None
+    assert calls["model"]["serialization_format"] == "cloudpickle"
