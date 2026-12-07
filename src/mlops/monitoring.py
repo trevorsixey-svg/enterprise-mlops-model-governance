@@ -23,4 +23,5 @@ def drift_report(reference: pd.DataFrame, current: pd.DataFrame, columns: list[s
     for col in columns:
         value=psi(reference[col], current[col])
         rows.append({"feature":col,"psi":value,"screening_band":"low" if value < .1 else "moderate" if value < .25 else "high"})
-    return pd.DataFrame(rows).sort_values("psi",ascending=False)
+    report = pd.DataFrame(rows, columns=["feature", "psi", "screening_band"])
+    return report.sort_values("psi", ascending=False).reset_index(drop=True)
