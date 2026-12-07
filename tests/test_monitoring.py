@@ -39,7 +39,7 @@ def test_drift_report_returns_empty_frame_for_no_requested_columns():
     frame = pd.DataFrame({"value": [1, 2, 3]})
     report = drift_report(frame, frame, [])
     assert report.empty
-    assert list(report.columns) == []
+    assert list(report.columns) == ["feature", "psi", "screening_band"]
 
 
 def test_drift_report_returns_empty_frame_for_no_requested_columns():
