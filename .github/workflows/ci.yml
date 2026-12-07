@@ -22,5 +22,5 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - name: Verify installed dependencies
         run: python -m pip check
-      - run: python -m pytest --cov=. --cov-report=term-missing -q
+      - run: python -m pytest --cov=src --cov=mlops --cov-report=term-missing -q
       - run: ruff check .
